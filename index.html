@@ -1,0 +1,426 @@
+```html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Для тебе ❤️</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення красивих шрифтів Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'serif'],
+                    },
+                    colors: {
+                        velvet: '#12060d',
+                        roseGlow: '#ff4d8d',
+                        goldWarm: '#ffd1dc',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Плавна прокрутка та заборона горизонтального скролу */
+        html, body {
+            overflow-x: hidden;
+            background: radial-gradient(circle at 50% 0%, #2d0b1e 0%, #16050f 55%, #0c0208 100%);
+            color: #fff5f8;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Полотно для анімації сердець і часток на фоні */
+        #heartsCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ефект матового скла (Glassmorphism) */
+        .glass-card {
+            background: rgba(42, 12, 29, 0.55);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 133, 179, 0.22);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(255, 77, 141, 0.08);
+        }
+
+        /* Анімація пульсації головного серця */
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(255, 77, 141, 0.6)); }
+            15% { transform: scale(1.16); filter: drop-shadow(0 0 24px rgba(255, 77, 141, 0.95)); }
+            30% { transform: scale(1.04); }
+            45% { transform: scale(1.12); }
+        }
+        .animate-heartbeat {
+            animation: heartbeat 2.2s infinite ease-in-out;
+        }
+
+        /* 3D Конверт */
+        .envelope-wrapper {
+            perspective: 1000px;
+        }
+        .envelope-flap {
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.3s;
+        }
+        .envelope-open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+        .letter-content {
+            transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transform: translateY(-10px);
+        }
+        .envelope-open .letter-content {
+            max-height: 550px;
+            opacity: 1;
+            transform: translateY(0);
+            margin-top: 1rem;
+        }
+
+        /* Анімація появи компліменту */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Кнопка "Ні", яка тікає */
+        #noBtn {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s;
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-pink-500 selection:text-white">
+
+    <!-- Фоновий Canvas для літаючих сердечок і салюту частинок -->
+    <canvas id="heartsCanvas"></canvas>
+
+    <!-- Верхня панель з кнопкою персоналізації імені -->
+    <header class="relative z-20 flex items-center justify-between px-4 pt-4 pb-2 max-w-lg mx-auto">
+        <span class="text-xs uppercase tracking-widest text-pink-300/70 font-medium">Особливий всесвіт ✨</span>
+        <button id="editNameBtn" class="text-xs px-3 py-1.5 rounded-full bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/30 text-pink-200 transition active:scale-95 flex items-center gap-1.5">
+            <span>✏️ Ім'я</span>
+        </button>
+    </header>
+
+    <!-- Головний контент -->
+    <main class="relative z-10 max-w-lg mx-auto px-4 pb-16 pt-2 flex flex-col gap-6">
+
+        <!-- 1. ВІТАЛЬНИЙ БЛОК -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-36 h-36 bg-pink-500/20 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-rose-600/20 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-tr from-pink-600/30 to-rose-400/30 border border-pink-400/30 mb-4">
+                <span class="text-3xl animate-heartbeat select-none">❤️</span>
+            </div>
+
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-100 via-rose-200 to-pink-300 mb-2">
+                Для тебе, <span id="girlfriendName">моя кохана</span>
+            </h1>
+
+            <p class="text-sm sm:text-base text-pink-100/80 leading-relaxed max-w-sm mx-auto">
+                Я створив цю маленьку сторінку спеціально для тебе, щоб нагадати, наскільки ти важлива і прекрасна.
+            </p>
+        </section>
+
+        <!-- 2. ІНТЕРАКТИВНИЙ КОНВЕРТ З ЛИСТОМ -->
+        <section class="glass-card rounded-3xl p-6 relative">
+            <div class="text-center mb-4">
+                <h2 class="font-serif text-2xl font-bold text-pink-100">Таємний лист для тебе</h2>
+                <p class="text-xs text-pink-300/75 mt-1">Натисни на конверт, щоб відкрити 💌</p>
+            </div>
+
+            <div id="envelopeContainer" class="envelope-wrapper cursor-pointer select-none">
+                <!-- Сам конверт -->
+                <div id="envelopeBox" class="relative mx-auto w-full max-w-xs h-36 rounded-2xl bg-gradient-to-br from-rose-900/90 via-pink-900/90 to-rose-950 border border-pink-400/35 shadow-lg flex items-center justify-center overflow-hidden transition-transform active:scale-98">
+                    <!-- Верхній клапан конверта (SVG) -->
+                    <svg class="envelope-flap absolute top-0 left-0 w-full h-24 z-10 pointer-events-none" viewBox="0 0 320 100" preserveAspectRatio="none">
+                        <polygon points="0,0 320,0 160,88" fill="rgba(219, 39, 119, 0.45)" stroke="rgba(255, 182, 193, 0.4)" stroke-width="1.5"/>
+                    </svg>
+
+                    <!-- Сургучна печатка-сердечко -->
+                    <div id="waxSeal" class="z-20 w-12 h-12 rounded-full bg-gradient-to-br from-pink-500 to-rose-700 shadow-lg border border-pink-200/50 flex items-center justify-center text-xl transition-all duration-500">
+                        💌
+                    </div>
+
+                    <span id="envelopeHint" class="absolute bottom-3 text-xs font-medium tracking-wide text-pink-200/90">
+                        Торкнися, щоб відкрити
+                    </span>
+                </div>
+
+                <!-- Текст листа, що розкривається -->
+                <div id="letterBody" class="letter-content">
+                    <div class="rounded-2xl bg-gradient-to-b from-pink-100/10 to-rose-950/40 border border-pink-300/25 p-5 text-left space-y-3">
+                        <p class="font-serif italic text-xl text-pink-200">
+                            Рідна <span id="letterName">моя</span>,
+                        </p>
+                        <p class="text-sm text-pink-50/90 leading-relaxed">
+                            Кожен день поруч із тобою стає теплішим, світлішим і щасливішим. Твоя усмішка здатна розігнати будь-які хмари, а твій голос — найкраща мелодія, яку хочеться слухати знову і знову.
+                        </p>
+                        <p class="text-sm text-pink-50/90 leading-relaxed">
+                            Дякую тобі за ніжність, за турботу, за твої очі та за те, що ти просто є в моєму житті. Я дуже ціную кожну нашу мить разом!
+                        </p>
+                        <div class="pt-2 text-right font-serif italic text-lg text-rose-300">
+                            Назавжди твій ❤️
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 10 ПРИЧИН, ЧОМУ ТИ ОСОБЛИВА -->
+        <section class="glass-card rounded-3xl p-6 text-center">
+            <div class="inline-block px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/30 text-xs font-medium text-pink-200 mb-3">
+                Причина <span id="reasonCounter">1</span> з <span id="reasonTotal">10</span>
+            </div>
+
+            <h2 class="font-serif text-2xl font-bold text-pink-100 mb-4">
+                Чому ти найкраща у світі ✨
+            </h2>
+
+            <!-- Картка з компліментом -->
+            <div class="min-h-[120px] flex items-center justify-center rounded-2xl bg-black/25 border border-pink-400/20 p-5 mb-5">
+                <p id="complimentText" class="text-base sm:text-lg font-medium text-pink-50 leading-relaxed animate-pop-in">
+                    Твоя щира усмішка робить мій день ідеальним з першої секунди 😍
+                </p>
+            </div>
+
+            <button id="nextComplimentBtn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-500 to-pink-600 hover:from-pink-500 hover:to-rose-400 text-white font-semibold text-sm sm:text-base shadow-lg shadow-pink-600/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+                <span>Наступна причина</span>
+                <span>💖</span>
+            </button>
+        </section>
+
+        <!-- 4. ГРАЙЛИВЕ ГОЛОВНЕ ПИТАННЯ -->
+        <section id="questionSection" class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+            <h2 class="font-serif text-3xl font-bold text-pink-100 mb-2">
+                Ти мене любиш? 🥺
+            </h2>
+            <p id="questionSubtext" class="text-xs sm:text-sm text-pink-200/75 mb-6">
+                Обирай чесно, але кнопка «Ні» трохи сором'язлива...
+            </p>
+
+            <!-- Контейнер для кнопок -->
+            <div id="buttonsArena" class="relative min-h-[110px] flex items-center justify-center gap-4">
+                <button id="yesBtn" class="z-10 py-3.5 px-8 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold text-base shadow-lg shadow-rose-500/40 transition transform hover:scale-105 active:scale-95">
+                    Так ❤️
+                </button>
+
+                <button id="noBtn" class="z-10 py-3.5 px-7 rounded-2xl bg-white/10 border border-pink-300/30 text-pink-200 font-medium text-base backdrop-blur-md">
+                    Ні 🙈
+                </button>
+            </div>
+
+            <!-- Фінальне повідомлення після натискання "Так" -->
+            <div id="finalLoveMessage" class="hidden mt-4 p-5 rounded-2xl bg-gradient-to-r from-pink-500/25 via-rose-500/25 to-pink-500/25 border border-pink-300/40 animate-pop-in">
+                <div class="text-4xl mb-2">🥰💞🎉</div>
+                <h3 class="font-serif text-2xl font-bold text-pink-100 mb-1">
+                    Я так і знав! І я тебе дуже сильно люблю!
+                </h3>
+                <p class="text-sm text-pink-100/90">
+                    Ти — моє найбільше щастя. Обіймаю тебе міцно-міцно! ❤️
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Модальне вікно для зміни імені (без використання prompt/alert) -->
+    <div id="nameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center animate-pop-in">
+            <h3 class="font-serif text-2xl font-bold text-pink-100 mb-2">Як звати кохану? 💕</h3>
+            <p class="text-xs text-pink-200/75 mb-4">Введи її ім'я або ласкаве звернення (наприклад: Сонечко, Аліна, Малюк)</p>
+            
+            <input id="nameInput" type="text" maxlength="25" placeholder="Наприклад: Сонечко" 
+                class="w-full px-4 py-3 rounded-2xl bg-black/40 border border-pink-400/40 text-pink-50 placeholder-pink-300/40 text-center focus:outline-none focus:border-pink-400 mb-4">
+            
+            <div class="flex gap-3">
+                <button id="cancelNameBtn" class="flex-1 py-2.5 rounded-xl bg-white/10 text-pink-200 text-sm font-medium hover:bg-white/15 transition">
+                    Скасувати
+                </button>
+                <button id="saveNameBtn" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 text-white text-sm font-semibold shadow-md transition active:scale-95">
+                    Зберегти ❤️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. CANVAS АНІМАЦІЯ: ЛІТАЮЧІ СЕРЦЯ ТА САЛЮТ ЧАСТОК
+         */
+        const canvas = document.getElementById('heartsCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let floatingHearts = [];
+        let burstParticles = [];
+
+        // Адаптація розміру Canvas під екран пристрою
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Функція малювання векторного серця на Canvas
+        function drawHeartShape(x, y, size, color, alpha, rotation = 0) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            const topCurveHeight = size * 0.3;
+            ctx.moveTo(0, topCurveHeight);
+            // Ліва половинка
+            ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+            ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.35, 0, size);
+            // Права половинка
+            ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.35, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+            ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        const heartColors = ['#ff4d8d', '#ff75a0', '#fb7185', '#f43f5e', '#fda4af'];
+
+        // Створення фонових плаваючих сердечок
+        function initFloatingHearts() {
+            floatingHearts = [];
+            const count = width < 600 ? 18 : 28;
+            for (let i = 0; i < count; i++) {
+                floatingHearts.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: 10 + Math.random() * 14,
+                    speedY: 0.35 + Math.random() * 0.65,
+                    swaySpeed: 0.01 + Math.random() * 0.02,
+                    swayOffset: Math.random() * Math.PI * 2,
+                    alpha: 0.15 + Math.random() * 0.35,
+                    color: heartColors[Math.floor(Math.random() * heartColors.length)]
+                });
+            }
+        }
+        initFloatingHearts();
+
+        // Вибух сердечок при натисканні кнопок
+        function spawnHeartBurst(originX, originY, amount = 22) {
+            for (let i = 0; i < amount; i++) {
+                const angle = (Math.PI * 2 * i) / amount + (Math.random() - 0.5) * 0.4;
+                const speed = 2.5 + Math.random() * 5.5;
+                burstParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    gravity: 0.12,
+                    size: 10 + Math.random() * 12,
+                    alpha: 1,
+                    decay: 0.015 + Math.random() * 0.012,
+                    rotation: (Math.random() - 0.5) * 0.8,
+                    color: heartColors[Math.floor(Math.random() * heartColors.length)]
+                });
+            }
+        }
+
+        // Головний цикл рендерингу анімації
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Малюємо фонові сердечка
+            for (let h of floatingHearts) {
+                h.y -= h.speedY;
+                h.swayOffset += h.swaySpeed;
+                const drawX = h.x + Math.sin(h.swayOffset) * 18;
+
+                if (h.y < -30) {
+                    h.y = height + 20;
+                    h.x = Math.random() * width;
+                }
+                drawHeartShape(drawX, h.y, h.size, h.color, h.alpha, Math.sin(h.swayOffset) * 0.2);
+            }
+
+            // Малюємо частки вибуху
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const p = burstParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    burstParticles.splice(i, 1);
+                } else {
+                    drawHeartShape(p.x, p.y, p.size, p.color, p.alpha, p.rotation);
+                }
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+
+        /**
+         * 2. ЛОГІКА КОНВЕРТА З ЛИСТОМ
+         */
+        const envelopeContainer = document.getElementById('envelopeContainer');
+        const waxSeal = document.getElementById('waxSeal');
+        const envelopeHint = document.getElementById('envelopeHint');
+        let isEnvelopeOpen = false;
+
+        envelopeContainer.addEventListener('click', (e) => {
+            isEnvelopeOpen = !isEnvelopeOpen;
+            if (isEnvelopeOpen) {
+                envelopeContainer.classList.add('envelope-open');
+                waxSeal.style.transform = 'scale(0.8) translateY(-18px)';
+                waxSeal.textContent = '💖';
+                envelopeHint.textContent = 'Торкнися, щоб згорнути';
+                const rect = envelopeContainer.getBoundingClientRect();
+                spawnHeartBurst(rect.left + rect.width / 2, rect.top + 60, 20);
+            } else {
+                envelopeContainer.classList.remove('envelope-open');
+                waxSeal.style.transform = 'scale(1) translateY(0)';
+                waxSeal.textContent = '💌';
+                envelopeHint.textContent = 'Торкнися, щоб відкрити';
+            }
+        });
+
+        /**
+         * 3. 10 ПРИЧИН, ЧОМУ ТИ ОСОБЛИВА
+         */
+        const compliments = [
+            "Твоя щира усмішка робить мій день ідеальним з першої секунди 😍",
+            "Поруч із тобою я почуваюся найщасливішою людиною у світі ✨",
+            "У тебе неймовірно красиві очі, в яких хочеться тонути знову і знову 👀💕",
+            "Ти вмієш підтримати і зігріти навіть одним повідомленням 🥰",
+            "Твій сміх — найкращий звук, який миттєво піднімає настрій 🌸",
+            "Ти надихаєш мене ставати кращим щодня 💫",
+            "З тобою навіть звичайна прогулянка перетворюється на пригоду 🌙",
+            "Твоя ніжність і доброта роблять цей світ набагато теплішим 🤍",
+            "Кожна мить, проведена з тобою, стає моїм улюбленим спогадом 📸",
+            "Бо ти — це ти, і іншої такої у всьому Всесвіті просто немає ❤️"
+        ];
+
+        let currentReason
